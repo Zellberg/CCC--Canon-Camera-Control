@@ -1,0 +1,24 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fotogalerie</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>body{background:#f3f5f8}.card{border:0;box-shadow:0 3px 18px #17255412}.thumb{height:190px;object-fit:contain;background:#e9ecef}.photo-card{height:100%}</style></head>
+<body><div class="container py-4">
+<div class="d-flex justify-content-between align-items-center mb-4"><div><h1 class="h2">🖼 Fotogalerie</h1><p class="text-muted mb-0">Speicherort: {{ storage }}</p></div><a class="btn btn-outline-secondary" href="{{ url_for('index') }}">Zurück</a></div>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="alert alert-{{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
+<form method="post" action="{{ url_for('gallery_action') }}" id="galleryForm">
+<div class="card mb-4"><div class="card-body d-flex flex-wrap gap-2 align-items-center">
+<label class="form-check"><input class="form-check-input" type="checkbox" id="selectAll"><span class="form-check-label">Alle Bilder markieren</span></label>
+<span class="text-muted ms-auto" id="selectedCount">0 ausgewählt</span>
+<button class="btn btn-success" name="action" value="download">⬇ Herunterladen</button>
+<button class="btn btn-danger" name="action" value="delete" onclick="return confirm('Ausgewählte Bilder wirklich löschen?')">🗑 Löschen</button>
+</div></div>
+{% if photos %}<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-3">
+{% for photo in photos %}<div class="col"><div class="card photo-card"><img class="card-img-top thumb" src="{{ url_for('photo_file', filename=photo.name) }}" alt="{{ photo.name }}">
+<div class="card-body"><div class="form-check"><input class="form-check-input photo-check" type="checkbox" name="selected" value="{{ photo.name }}"><label class="form-check-label text-break">{{ photo.name }}</label></div>
+<div class="small text-muted mt-2">{{ photo.date }} · {{ photo.size }}</div></div></div></div>{% endfor %}
+</div>{% else %}<div class="alert alert-info">Noch keine Fotos vorhanden.</div>{% endif %}
+</form></div>
+<script>
+const all=document.getElementById('selectAll'),checks=[...document.querySelectorAll('.photo-check')],count=document.getElementById('selectedCount');
+function update(){const n=checks.filter(c=>c.checked).length;count.textContent=n+' ausgewählt';all.checked=checks.length>0&&n===checks.length;all.indeterminate=n>0&&n<checks.length;}
+all.addEventListener('change',()=>{checks.forEach(c=>c.checked=all.checked);update();});checks.forEach(c=>c.addEventListener('change',update));update();
+</script></body></html>

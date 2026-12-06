@@ -1,0 +1,16 @@
+[Unit]
+Description=Canon Camera Control Web App
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/dreas/photo_app
+Environment=PYTHONUNBUFFERED=1
+Environment=PHOTO_PORT=5000
+ExecStart=/home/dreas/photo_app/venv/bin/python /home/dreas/photo_app/app.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

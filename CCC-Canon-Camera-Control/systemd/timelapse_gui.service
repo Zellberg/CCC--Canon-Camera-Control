@@ -1,0 +1,15 @@
+[Unit]
+Description=Timelapse GUI
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/dreas/timelapse_gui
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/dreas/timelapse_gui/venv/bin/python /home/dreas/timelapse_gui/app.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

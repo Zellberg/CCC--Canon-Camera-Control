@@ -1,0 +1,13 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Timelapse GUI</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"></head><body class="bg-light">
+<div class="container py-4"><h1 class="mb-4">🎬 Zeitraffer erstellen</h1>
+<form method="post" class="card card-body shadow-sm">
+<label class="form-label">Bildordner</label><input class="form-control mb-3" name="image_folder" required value="{{ last_folder }}" placeholder="/home/dreas/photo_app/static/photos">
+<label class="form-label">Bilder pro Sekunde</label><input class="form-control mb-3" type="number" name="fps" min="1" max="120" value="24">
+<label class="form-label">Auflösung</label><select class="form-select mb-3" name="resolution"><option>1920x1080</option><option selected>1280x720</option><option>640x480</option></select>
+<label class="form-label">Ausgabedatei</label><input class="form-control mb-3" name="output_file" value="timelapse.mp4">
+<button class="btn btn-primary">Video erstellen</button></form>
+{% if status %}<div class="alert alert-info mt-3">{{ status }}</div>{% endif %}
+{% if last_video %}<a class="btn btn-success mt-3" href="{{ url_for('download_file', filename=last_video) }}">Video herunterladen: {{ last_video }}</a>{% endif %}
+<form method="post" action="{{ url_for('switch_app') }}" class="mt-4"><button class="btn btn-warning">Zur Foto-App wechseln</button></form>
+</div></body></html>

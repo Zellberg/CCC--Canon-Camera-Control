@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canon Camera Control</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body{background:#f3f5f8}.hero{background:linear-gradient(120deg,#172554,#2563eb);color:white;border-radius:1rem}
+.card{border:0;box-shadow:0 3px 18px #17255412}.last-photo{max-height:340px;object-fit:contain}
+.metric{font-size:1.6rem;font-weight:700}.mode-btn{min-width:130px}
+</style></head><body>
+<div class="container py-4">
+<header class="hero p-4 p-md-5 mb-4"><div class="d-flex justify-content-between flex-wrap gap-3">
+<div><h1 class="h2 mb-1">📷 Canon Camera Control</h1><p class="mb-0 opacity-75">Raspberry Pi · gphoto2 · Zeitraffer</p></div>
+<div class="text-end"><span id="cameraBadge" class="badge text-bg-secondary">Kamera wird geprüft …</span><div class="small mt-2">Speicher: {{ cfg.storage }}</div></div>
+</div></header>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}
+<div class="alert alert-{{ category }} alert-dismissible fade show">{{ message }}<button class="btn-close" data-bs-dismiss="alert"></button></div>
+{% endfor %}{% endwith %}
+<div class="row g-4">
+<div class="col-lg-7">
+<div class="card mb-4"><div class="card-body">
+<h2 class="h5">Betriebsart</h2>
+<div class="btn-group mb-3" role="group">
+<form method="post" action="{{ url_for('set_mode') }}"><button name="mode" value="manual" class="btn mode-btn {{ 'btn-primary' if cfg.mode=='manual' else 'btn-outline-primary' }}">Manuell</button></form>
+<form method="post" action="{{ url_for('set_mode') }}"><button name="mode" value="auto" class="btn mode-btn {{ 'btn-primary' if cfg.mode=='auto' else 'btn-outline-primary' }}">Automatik</button></form>
+</div>
+{% if cfg.mode == 'manual' %}
+<form method="post" action="{{ url_for('capture') }}"><button class="btn btn-lg btn-success w-100" {% if state.active %}disabled{% endif %}>📸 Einzelfoto aufnehmen</button></form>
+{% else %}
+<form method="post" action="{{ url_for('start_automation') }}" id="autoForm">
+<div class="row g-3">
+<div class="col-sm-6"><label class="form-label">Anzahl Fotos</label><input class="form-control form-control-lg" type="number" min="1" max="100000" name="count" value="{{ cfg.count }}" required></div>
+<div class="col-sm-6"><label class="form-label">Intervall (Sekunden)</label><input class="form-control form-control-lg" type="number" min="1" max="86400" name="interval" value="{{ cfg.interval }}" required></div>
+</div>
+<p class="form-text">Die Werte werden dauerhaft gespeichert und beim nächsten Start wieder geladen.</p>
+<div id="autoStatus" class="alert {{ 'alert-info' if state.active else 'alert-light' }} mt-3">
+<strong id="autoMessage">{{ state.message }}</strong><div>Noch <strong id="remaining">{{ state.remaining }}</strong> Fotos</div>
+<div class="progress mt-2"><div id="progressBar" class="progress-bar" style="width:{{ (state.current/state.total*100) if state.total else 0 }}%"></div></div>
+</div>
+<div class="d-flex gap-2">
+<button class="btn btn-lg btn-success flex-fill" id="startBtn" {% if state.active %}disabled{% endif %}>▶ Start</button>
+</form>
+<form method="post" action="{{ url_for('stop_automation') }}" class="flex-fill"><button class="btn btn-lg btn-danger w-100" id="stopBtn" {% if not state.active %}disabled{% endif %}>⏹ Abbrechen</button></form>
+</div>
+{% endif %}
+</div></div>
+<div class="card"><div class="card-body"><h2 class="h5">Speicherort</h2>
+<div class="row g-2">
+<div class="col-md-6"><form method="post" action="{{ url_for('set_storage') }}"><button name="storage" value="internal" class="btn w-100 {{ 'btn-primary' if cfg.storage=='internal' else 'btn-outline-primary' }}">📂 Intern<br><small>{{ internal_info.free_human }} frei</small></button></form></div>
+<div class="col-md-6"><form method="post" action="{{ url_for('set_storage') }}"><button name="storage" value="external" class="btn w-100 {{ 'btn-primary' if cfg.storage=='external' else 'btn-outline-primary' }}">💾 USB<br><small>{{ external_info.free_human }} frei</small></button></form></div>
+</div><div class="form-text mt-2">USB wird nur verwendet, wenn das Laufwerk unter dem konfigurierten Mountpunkt eingehängt ist.</div>
+</div></div>
+</div>
+<div class="col-lg-5">
+<div class="card mb-4"><div class="card-body"><h2 class="h5">Letztes Foto</h2>
+{% if last_photo %}<img class="img-fluid rounded last-photo w-100" src="{{ url_for('photo_file', filename=last_photo) }}" alt="Letztes Foto"><div class="small text-muted mt-2 text-break">{{ last_photo }}</div>
+{% else %}<div class="text-muted py-5 text-center">Noch kein Foto aufgenommen</div>{% endif %}
+</div></div>
+<div class="card"><div class="card-body d-grid gap-2">
+<a class="btn btn-outline-dark" href="{{ url_for('gallery') }}">🖼 Galerie öffnen</a>
+<form method="post" action="{{ url_for('switch_app') }}"><button name="target" value="timelapse" class="btn btn-warning w-100">🎬 Zur Timelapse-GUI wechseln</button></form>
+</div></div>
+</div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+async function refreshStatus(){
+ try{
+  const r=await fetch('{{ url_for("status") }}',{cache:'no-store'});const s=await r.json();
+  const rem=document.getElementById('remaining'),bar=document.getElementById('progressBar'),msg=document.getElementById('autoMessage');
+  if(rem) rem.textContent=s.remaining;
+  if(bar) bar.style.width=s.percent+'%';
+  if(msg) msg.textContent=s.message;
+  const start=document.getElementById('startBtn'),stop=document.getElementById('stopBtn');
+  if(start) start.disabled=s.active;if(stop) stop.disabled=!s.active;
+ }catch(e){}
+}
+async function refreshCamera(){
+ try{const r=await fetch('{{ url_for("camera_status_route") }}',{cache:'no-store'});const c=await r.json();
+ const b=document.getElementById('cameraBadge');b.textContent=c.connected?'Canon-Kamera erkannt':(c.error||'Kamera nicht erkannt');b.className='badge '+(c.connected?'text-bg-success':'text-bg-warning');
+ }catch(e){}
+}
+setInterval(refreshStatus,1000);refreshCamera();setInterval(refreshCamera,15000);
+</script></body></html>
