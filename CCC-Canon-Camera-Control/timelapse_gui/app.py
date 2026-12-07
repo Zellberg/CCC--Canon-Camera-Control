@@ -1,5 +1,6 @@
 from pathlib import Path
 import os, shutil, subprocess
+from urllib.parse import urlsplit
 from flask import Flask, render_template, request, redirect, url_for, send_from_directory, flash
 
 BASE = Path(__file__).resolve().parent
@@ -27,6 +28,19 @@ def prepare_frames(folder: Path) -> int:
     for i, source in enumerate(images, 1):
         shutil.copy2(source, TEMP / f"frame{i:06d}.jpg")
     return len(images)
+
+
+@app.before_request
+def reject_foreign_origins():
+    if request.method not in ("POST", "PUT", "PATCH", "DELETE"):
+        return None
+    source = request.headers.get("Origin") or request.headers.get("Referer")
+    if not source:
+        return None
+    parsed = urlsplit(source)
+    if parsed.scheme not in ("http", "https") or parsed.netloc != request.host:
+        return "Anfrage abgelehnt: Anfrage stammt von einer fremden Seite (CSRF-Schutz).", 403
+    return None
 
 
 @app.route("/", methods=["GET", "POST"])

@@ -12,6 +12,7 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from flask import Flask, abort, flash, jsonify, redirect, render_template, request, send_file, send_from_directory, url_for
 from werkzeug.utils import secure_filename
@@ -179,6 +180,19 @@ def safe_photo_name(name: str) -> str:
 
 
 load_config()
+
+
+@app.before_request
+def reject_foreign_origins():
+    if request.method not in ("POST", "PUT", "PATCH", "DELETE"):
+        return None
+    source = request.headers.get("Origin") or request.headers.get("Referer")
+    if not source:
+        return None
+    parsed = urlsplit(source)
+    if parsed.scheme not in ("http", "https") or parsed.netloc != request.host:
+        return "Anfrage abgelehnt: Anfrage stammt von einer fremden Seite (CSRF-Schutz).", 403
+    return None
 
 
 @app.get("/")
