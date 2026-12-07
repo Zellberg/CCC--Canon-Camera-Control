@@ -113,7 +113,9 @@ Optional per Environment überschreibbar:
 
 ## Sicherheitshinweise vor Veröffentlichung
 
-Diese App ist für ein vertrauenswürdiges lokales Netzwerk gedacht. Sie enthält standardmäßig keine Anmeldung und sollte nicht direkt ins Internet freigegeben werden. Für Fernzugriff VPN oder Reverse Proxy mit Authentifizierung verwenden. Vor einem öffentlichen Betrieb CSRF-Schutz, Benutzeranmeldung und HTTPS ergänzen.
+Diese App ist für ein vertrauenswürdiges lokales Netzwerk gedacht. Sie enthält standardmäßig keine Anmeldung und sollte nicht direkt ins Internet freigegeben werden. Für Fernzugriff VPN oder Reverse Proxy mit Authentifizierung verwenden.
+
+Ein grundlegender CSRF-Schutz ist enthalten: POST-Anfragen mit einem `Origin`- oder `Referer`-Header, der nicht zum aufgerufenen Host passt, werden mit HTTP 403 abgelehnt. Anfragen ohne diese Header (z. B. Skripte oder `curl`) sind weiterhin möglich. Vor einem öffentlichen Betrieb sind zusätzlich Benutzeranmeldung und HTTPS (ggf. über einen Reverse Proxy) sowie ein vollständiger CSRF-Token-Schutz (z. B. Flask-WTF `CSRFProtect`) zu ergänzen.
 
 ## GitHub veröffentlichen
 
