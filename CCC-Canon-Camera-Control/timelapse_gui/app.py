@@ -69,11 +69,14 @@ def download_file(filename):
 
 @app.post("/switch")
 def switch_app():
-    import subprocess
-    subprocess.Popen(["/usr/bin/systemd-run", "--user", "--collect", "--unit=timelapse-app-switch",
-                      "/usr/local/bin/switch_app.sh", "photo"], start_new_session=True)
     host = request.host.split(":")[0]
     destination = f"http://{host}:5000/"
+    try:
+        subprocess.Popen(["/usr/bin/systemd-run", "--user", "--collect", "--unit=timelapse-app-switch",
+                          "/usr/local/bin/switch_app.sh", "photo"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return f"<html><body>Wechsel fehlgeschlagen: systemd-run ist nicht verfügbar. <a href='{destination}'>Foto-App öffnen</a></body></html>", 500
     return f"<html><meta http-equiv='refresh' content='3;url={destination}'><body>Wechsel zur Foto-App … <a href='{destination}'>Öffnen</a></body></html>"
 
 

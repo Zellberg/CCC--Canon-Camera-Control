@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import shutil
 import subprocess
 import tempfile
@@ -23,6 +24,7 @@ ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".cr2", ".cr3"}
 CAMERA_TIMEOUT = int(os.environ.get("CAMERA_TIMEOUT", "45"))
 
 app = Flask(__name__)
+app.secret_key = os.environ.get("PHOTO_SECRET_KEY") or secrets.token_hex(32)
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
 PHOTO_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -197,9 +199,15 @@ def index():
 
 @app.post("/settings")
 def settings():
+    try:
+        count = max(1, min(100000, int(request.form.get("count", config["count"]))))
+        interval = max(1, min(86400, int(request.form.get("interval", config["interval"]))))
+    except ValueError:
+        flash("Bitte gültige Zahlen für Anzahl und Intervall eingeben.", "danger")
+        return redirect(url_for("index"))
     with config_lock:
-        config["count"] = max(1, min(100000, int(request.form.get("count", config["count"]))))
-        config["interval"] = max(1, min(86400, int(request.form.get("interval", config["interval"]))))
+        config["count"] = count
+        config["interval"] = interval
         config["mode"] = request.form.get("mode", config["mode"])
         if config["mode"] not in ("manual", "auto"):
             config["mode"] = "manual"
@@ -341,9 +349,13 @@ def switch_app():
         flash("Umschaltskript fehlt. Siehe README.", "danger")
         return redirect(url_for("index"))
     # Der Umschaltprozess läuft unabhängig vom Flask-Service, der beendet wird.
-    subprocess.Popen(["/usr/bin/systemd-run", "--user", "--collect", "--unit=photo-app-switch",
-                      str(script), target], start_new_session=True,
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        subprocess.Popen(["/usr/bin/systemd-run", "--user", "--collect", "--unit=photo-app-switch",
+                          str(script), target], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (FileNotFoundError, OSError):
+        flash("App-Wechsel fehlgeschlagen: systemd-run ist nicht verfügbar.", "danger")
+        return redirect(url_for("index"))
     host = request.host.split(":")[0]
     destination = f"http://{host}:8080/" if target == "timelapse" else f"http://{host}:5000/"
     return render_template("switching.html", destination=destination, target=target)
