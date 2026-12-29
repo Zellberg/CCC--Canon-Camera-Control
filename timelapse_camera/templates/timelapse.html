@@ -1,0 +1,39 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zeitraffer erstellen</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>body{background:#f3f5f8}.card{border:0;box-shadow:0 3px 18px #17255412}</style></head>
+<body><div class="container py-4" style="max-width:760px">
+<div class="d-flex justify-content-between align-items-center mb-4">
+<h1 class="h2 mb-0">&#127909; Zeitraffer erstellen</h1>
+<a class="btn btn-outline-secondary" href="{{ url_for('index') }}">Zur&uuml;ck</a>
+</div>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="alert alert-{{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
+{% if not ffmpeg_available %}<div class="alert alert-warning">ffmpeg ist nicht installiert. Installation: <code>sudo apt install ffmpeg</code></div>{% endif %}
+<div class="card mb-4"><div class="card-body">
+<form method="post" action="{{ url_for('timelapse_create') }}">
+<div class="alert alert-info py-2">Quelle: aktueller Foto-Speicherort (<strong>{{ storage }}</strong>) mit <strong>{{ photo_count }}</strong> Bild(ern). Videos werden im Unterordner <code>videos</code> gespeichert.</div>
+<div class="row g-3">
+<div class="col-sm-4"><label class="form-label">Bilder pro Sekunde</label><input class="form-control" type="number" name="fps" min="1" max="120" value="{{ cfg.tl_fps }}" required></div>
+<div class="col-sm-4"><label class="form-label">Aufl&ouml;sung</label><select class="form-select" name="resolution">
+{% for r in ['1920x1080','1280x720','640x480'] %}<option value="{{ r }}" {{ 'selected' if cfg.tl_resolution==r }}>{{ r }}</option>{% endfor %}
+</select></div>
+<div class="col-sm-4"><label class="form-label">Ausgabedatei</label><input class="form-control" type="text" name="output_file" value="timelapse.mp4" pattern="[A-Za-z0-9._-]+\.mp4" required></div>
+</div>
+<p class="form-text mt-3">Einstellungen und Ausgabename werden gespeichert. Die Erstellung l&auml;ft synchron und kann bei vielen Bildern einige Minuten dauern.</p>
+<button class="btn btn-primary btn-lg w-100" {% if not ffmpeg_available %}disabled{% endif %}>&#127909; Video erstellen</button>
+</form>
+</div></div>
+<div class="card"><div class="card-body">
+<h2 class="h5">Erstellte Videos</h2>
+{% if videos %}
+<table class="table table-sm align-middle mt-2"><thead><tr><th>Datei</th><th>Erstellt</th><th>Gr&ouml;&szlig;e</th><th class="text-end">Aktionen</th></tr></thead><tbody>
+{% for video in videos %}<tr>
+<td class="text-break">{{ video.name }}</td><td class="text-nowrap">{{ video.date }}</td><td>{{ video.size }}</td>
+<td class="text-end text-nowrap">
+<a class="btn btn-sm btn-success" href="{{ url_for('timelapse_download', filename=video.name) }}">&#11015; Download</a>
+<form method="post" action="{{ url_for('timelapse_delete') }}" class="d-inline" onsubmit="return confirm('Video {{ video.name }} wirklich l&ouml;schen?')">
+<input type="hidden" name="name" value="{{ video.name }}"><button class="btn btn-sm btn-outline-danger">&#128465;</button></form>
+</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<div class="alert alert-light mt-2">Noch keine Videos erstellt.</div>{% endif %}
+</div></div>
+</div></body></html>
