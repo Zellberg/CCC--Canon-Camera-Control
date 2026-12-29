@@ -1,0 +1,16 @@
+[Unit]
+Description=Timelapse Camera (Canon Camera Control + Timelapse)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/dreas/timelapse_camera
+Environment=PYTHONUNBUFFERED=1
+Environment=PHOTO_PORT=5000
+ExecStart=/home/dreas/timelapse_camera/venv/bin/python /home/dreas/timelapse_camera/app.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
